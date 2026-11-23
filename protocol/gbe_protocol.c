@@ -464,7 +464,7 @@ void gbe_protocol_upload_ambient_light(void)
     }
     last_time = current_time;
 
-    ret = LTR329_CalculateLux(LTR329_GAIN_96X, LTR329_INT_200MS, 1.0, &lux);
+    ret = LTR329_CalculateLux(LTR329_GAIN_96X, LTR329_INT_200MS, 0.4457, &lux);
     if (ret == LTR329_ERR_I2C)
     {
         need_reinit = 1U;

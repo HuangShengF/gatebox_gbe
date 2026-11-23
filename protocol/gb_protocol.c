@@ -240,16 +240,28 @@ static void Handle_Handshake(const Frame_t *frame)
     resp[8] = 0;
     resp[9] = 0;
 
+    // // Hardware Version (16 bytes)
+    // const char *hw_ver = "HW_1.0";
+    // memcpy(&resp[10], hw_ver, strlen(hw_ver));
+
+    // // Firmware Version (16 bytes)
+    // const char *fw_ver = "FW_1.0.0";
+    // memcpy(&resp[26], fw_ver, strlen(fw_ver));
+
+    // // Serial Number (16 bytes)
+    // const char *sn = "GBE3-00000001";
+    // memcpy(&resp[42], sn, strlen(sn));
+
     // Hardware Version (16 bytes)
-    const char *hw_ver = "HW_1.0";
+    const char *hw_ver = "REV_1.0";//"HW_1.0";
     memcpy(&resp[10], hw_ver, strlen(hw_ver));
 
     // Firmware Version (16 bytes)
-    const char *fw_ver = "FW_1.0.0";
+    const char *fw_ver = "2.4.0";//"FW_1.0.0";
     memcpy(&resp[26], fw_ver, strlen(fw_ver));
 
     // Serial Number (16 bytes)
-    const char *sn = "GBE3-00000001";
+    const char *sn = "1.0.0";//"GBE3-00000001";
     memcpy(&resp[42], sn, strlen(sn));
 
     // 发送响应
