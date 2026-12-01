@@ -36,7 +36,6 @@
 #include "n32l40x.h"
 #include "main.h"
 #include "usb_istr.h"
-#include "hw_config.h"
 /** @addtogroup N32L40X_StdPeriph_Template
  * @{
  */
@@ -141,23 +140,6 @@ void USBWakeUp_IRQHandler(void)
     EXTI_ClrITPendBit(EXTI_LINE17);
 }
 
-/**
- * @brief  This function handles UASRT1 global interrupt request.
- */
-void USART1_IRQHandler(void)
-{
-    if (USART_GetFlagStatus(USART1, USART_FLAG_RXDNE) != RESET)
-    {
-        /* Send the received data to the PC Host*/
-        USART_To_USB_Send_Data();
-    }
-
-    /* If overrun condition occurs, clear the ORE flag and recover communication */
-    if (USART_GetFlagStatus(USART1, USART_FLAG_OREF) != RESET)
-    {
-        USART_ReceiveData(USART1);
-    }
-}
 /******************************************************************************/
 /*                 N32L40X Peripherals Interrupt Handlers                     */
 /*  Add here the Interrupt Handler for the used peripheral(s) (PPP), for the  */

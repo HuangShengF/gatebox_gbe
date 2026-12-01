@@ -40,15 +40,13 @@
 #include "usb_prop.h"
 #include "usb_desc.h"
 #include "usb_pwr.h"
-#include "hw_config.h"
 
 /* Private typedef -----------------------------------------------------------*/
 /* Private define ------------------------------------------------------------*/
 /* Private macro -------------------------------------------------------------*/
 /* Private variables ---------------------------------------------------------*/
-uint8_t Request = 0;
-
-LINE_CODING linecoding =
+/* 保存主机通过控制传输设置的 CDC 参数。 */
+static LINE_CODING linecoding =
 {
     115200, /* baud rate*/
     0x00,   /* stop bits-1*/
@@ -133,9 +131,6 @@ void Virtual_Com_Port_init(void)
     /* Perform basic device initialization operations */
     USB_SilInit();
 
-    /* configure the USART to the default settings */
-    USART_Config_Default();
-
     bDeviceState = UNCONNECTED;
 }
 
@@ -215,13 +210,7 @@ void Virtual_Com_Port_SetDeviceAddress (void)
  * @brief  Virtual COM Port Status In Routine.
  */
 void Virtual_Com_Port_Status_In(void)
-{
-    if (Request == SET_LINE_CODING)
-    {
-        USART_Config();
-        Request = 0;
-    }
-}
+{}
 
 /**
  * @brief  Virtual COM Port Status OUT Routine.
@@ -253,7 +242,6 @@ USB_Result Virtual_Com_Port_Data_Setup(uint8_t RequestNo)
         {
             CopyRoutine = Virtual_Com_Port_SetLineCoding;
         }
-        Request = SET_LINE_CODING;
     }
 
     if (CopyRoutine == NULL)
