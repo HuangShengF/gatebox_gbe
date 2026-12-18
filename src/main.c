@@ -64,7 +64,8 @@ int main(void)
 
     while (1)
     {
-
+        USB_SilWrite(EP1_IN, "USB_Rx_Buffer", sizeof("USB_Rx_Buffer"));
+        Delay(100);
     }
 }
 

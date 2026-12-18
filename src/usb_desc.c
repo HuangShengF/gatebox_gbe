@@ -38,40 +38,57 @@
 #include "usb_desc.h"
 
 /* USB Standard Device Descriptor */
+// 设备描述符：电脑插上来的是谁？
 const uint8_t Virtual_Com_Port_DeviceDescriptor[] =
 {
+    // 这段长 0x12，即 18 字节
     0x12,   /* bLength */
+    // 01 : 设备描述符
     USB_DEVICE_DESCRIPTOR_TYPE,     /* bDescriptorType */
+    // bcdUSB	设备声明遵循 USB 2.00 规范
     0x00,
     0x02,   /* bcdUSB = 2.00 */
+    // 设备类、子类、协议	整台设备声明为通信设备类 02，设备级子类和协议都填 00
     0x02,   /* bDeviceClass: CDC */
     0x00,   /* bDeviceSubClass */
     0x00,   /* bDeviceProtocol */
+    // 40	bMaxPacketSize0	EP0 每个数据包最多 64 字节，电脑通过它读取描述符、发送控制请求    
     0x40,   /* bMaxPacketSize0 */
-    0xF5,   /*idVendor (0x19F5)*/
+    // 厂商 ID 为 0x19F5，产品 ID 为 0x5740。这两个 16 位字段都是低字节在前
+    0xF8,   /*idVendor (0x19F5)*/
     0x19,
+    // 产品 ID 为 0x5740
     0x40,
     0x57,   /* idProduct = 0x5740 */
+    // 设备自身的版本号为 2.00
     0x00,
     0x02,   /* bcdDevice = 2.00 */
+    // 电脑可以分别用索引 1、2、3 来取厂商名、产品名、序列号
     1,              /* Index of string descriptor describing manufacturer */
     2,              /* Index of string descriptor describing product */
     3,              /* Index of string descriptor describing the device's serial number */
+    // 设备提供 1 套配置
     0x01    /* bNumConfigurations */
 };
-
+// 配置描述符：这个虚拟串口怎么工作？
 const uint8_t Virtual_Com_Port_ConfigDescriptor[] =
 {
+    // 开头的 09 表示配置头自身长 9 字节，后面的 wTotalLength = 67 表示整套配置加起来长 67 字节。
+    // 、`bNumInterfaces = 2` 表示这一个虚拟串口使用了两个接口。
     /*Configuration Descriptor*/
     0x09,   /* bLength: Configuration Descriptor size */
     USB_CONFIGURATION_DESCRIPTOR_TYPE,      /* bDescriptorType: Configuration */
+    // 套配置加起来长 67 字节
     VIRTUAL_COM_PORT_SIZ_CONFIG_DESC,       /* wTotalLength:no of returned bytes */
+    // 这一个虚拟串口使用两个接口
     0x00,
     0x02,   /* bNumInterfaces: 2 interface */
+
     0x01,   /* bConfigurationValue: Configuration value */
     0x00,   /* iConfiguration: Index of string descriptor describing the configuration */
     0xC0,   /* bmAttributes: self powered */
     0x32,   /* MaxPower 0 mA */
+
     /*Interface Descriptor*/
     0x09,   /* bLength: Interface Descriptor size */
     USB_INTERFACE_DESCRIPTOR_TYPE,  /* bDescriptorType: Interface */
@@ -79,10 +96,13 @@ const uint8_t Virtual_Com_Port_ConfigDescriptor[] =
     0x00,   /* bInterfaceNumber: Number of Interface */
     0x00,   /* bAlternateSetting: Alternate setting */
     0x01,   /* bNumEndpoints: One endpoints used */
-    0x02,   /* bInterfaceClass: Communication Interface Class */
+    //通信控制接口。这里的子类 02 表示 ACM，也就是本例采用的虚拟串口模型
+    0x02,   /* bInterfaceClass: Communication Interface Class */ 
     0x02,   /* bInterfaceSubClass: Abstract Control Model */
     0x01,   /* bInterfaceProtocol: Common AT commands */
     0x00,   /* iInterface: */
+    // Header 声明 CDC 1.10，Call Management 指向数据接口 1，ACM 声明线路参数等控制能力，
+    // Union 把接口 0 和接口 1 关联为同一个功能
     /*Header Functional Descriptor*/
     0x05,   /* bLength: Endpoint Descriptor size */
     0x24,   /* bDescriptorType: CS_INTERFACE */
