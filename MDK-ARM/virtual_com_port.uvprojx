@@ -653,6 +653,11 @@
               <FileType>1</FileType>
               <FilePath>..\bsp\bsp_ir_example.c</FilePath>
             </File>
+            <File>
+              <FileName>bsp_light.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\bsp\bsp_light.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

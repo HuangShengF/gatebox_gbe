@@ -46,6 +46,7 @@
 #include "gb_protocol.h"
 #include "usb_cdc.h"
 #include "bsp_ltr329.h"
+#include "bsp_light.h"
 __IO uint32_t TimingDelay = 0;
 uint32_t system_clock = 0;
 
@@ -208,70 +209,27 @@ int main(void)
     IR_Init();
 
     gbe_protocol_init();
-    // uint8_t pir_left_state = 0, pir_right_state = 0;
-    // uint16_t ch0 = 0, ch1 = 0;
-    // uint8_t left;
-    // uint8_t right;
-    // uint8_t last_left = 0xFF;
-    // uint8_t last_right = 0xFF;
-    float lux;
 
-    uint8_t cnt = 0;
+    ADC_Initial();
+
     while (1)
     {
-        // printf("hello world\n");
-        // IR_Example();
-        // delay_xms(2000);
-       do
-       {
-           cdc_rx_length =
-               USB_CDC_Read(cdc_rx_data, sizeof(cdc_rx_data));
+    //    do
+    //    {
+    //        cdc_rx_length = USB_CDC_Read(cdc_rx_data, sizeof(cdc_rx_data));
 
-           for (i = 0; i < cdc_rx_length; i++)
-           {
-               gb_protocol_process_byte(cdc_rx_data[i]);
-           }
-       } while (cdc_rx_length != 0U);
-        // int ret = LTR329_CalculateLux(LTR329_GAIN_1X, LTR329_INT_100MS, 1.0, &lux);
-        // if(ret == LTR329_OK)
-        // {
-        //     printf("lux: %f\n");
-        // }
-        // else 
-        // {
-        //     printf("error: %d\n", ret);
-        // }
+    //        for (i = 0; i < cdc_rx_length; i++)
+    //        {
+    //            gb_protocol_process_byte(cdc_rx_data[i]);
+    //        }
+    //    } while (cdc_rx_length != 0U);
         
-        gbe_protocol_poll();
-        IR_Poll();
+    //     gbe_protocol_poll();
+    //     IR_Poll();
+      uint16_t adc_value = ADC_GetData(ADC_CH_5_PA4);
+        printf("ADC Value: %d\r\n", adc_value);
+        delay_ms(1000);
 
-        // uint8_t state =  GPIO_ReadInputDataBit(GPIOA , GPIO_PIN_2);
-        // printf("state: %d\n", state);
-        // switch(cnt)
-        // {
-
-        // }
-
-//       AEHA_switch(cnt);
-//       IR_SendData(IR_PROTOCOL_AEHA, (uint8_t *)aeha_data, 48);
-//       cnt++;
-//       cnt %= 10;
-        
-        //IR_SendData(IR_PROTOCOL_SONY, (uint8_t *)sony_data, 12);
-        // IR_SendData(IR_PROTOCOL_SONY, (uint8_t *)nec_data, 32);
-
-        // IR_SendData(IR_PROTOCOL_AEHA, (uint8_t *)tx_data, 48);
-        // delay_ms(10);
-        // PIR_GetStates(&left, &right);
-        // printf(" left=%d, right=%d\r\n", left, right);
-        // if ((left != last_left) || (right != last_right))
-        // {
-        //     printf("PIR raw: left=%d, right=%d\r\n", left, right);
-        //     last_left = left;
-        //     last_right = right;
-        // }
-
-         //delay_xms(1500);
     }
 }
 
