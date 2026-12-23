@@ -1,7 +1,16 @@
-#ifndef __BSP_LIGHT_H__
-#define __BSP_LIGHT_H__
-#include "n32l40x.h"
-void ADC_Initial(void);
-uint16_t ADC_GetData(uint8_t ADC_Channel);
+#ifndef BSP_LIGHT_H
+#define BSP_LIGHT_H
+
+#include <stdint.h>
+
+typedef enum
+{
+    LIGHT_OK,
+    LIGHT_ERROR,
+    LIGHT_TIMEOUT
+} LightStatus_t;
+
+void Light_Init(void);
+LightStatus_t Light_GetData(uint16_t *raw);
 
 #endif

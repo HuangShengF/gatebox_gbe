@@ -624,11 +624,6 @@
           <GroupName>BSP</GroupName>
           <Files>
             <File>
-              <FileName>bsp_ltr329.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\bsp\bsp_ltr329.c</FilePath>
-            </File>
-            <File>
               <FileName>bsp_pir.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\bsp\bsp_pir.c</FilePath>
@@ -657,6 +652,11 @@
               <FileName>bsp_light.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\bsp\bsp_light.c</FilePath>
+            </File>
+            <File>
+              <FileName>bsp_ltr329.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\bsp\bsp_ltr329.c</FilePath>
             </File>
           </Files>
         </Group>

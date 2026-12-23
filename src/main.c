@@ -45,7 +45,6 @@
 #include "gbe_protocol.h"
 #include "gb_protocol.h"
 #include "usb_cdc.h"
-#include "bsp_ltr329.h"
 #include "bsp_light.h"
 __IO uint32_t TimingDelay = 0;
 uint32_t system_clock = 0;
@@ -175,9 +174,7 @@ void TIM3_Configuration(void)
 }
 int main(void)
 {
-    uint8_t cdc_rx_data[64];
-    uint16_t cdc_rx_length;
-    uint16_t i;
+    uint16_t adc_value;
     system_clock = SYSCLK_VALUE_48MHz;
     IR_TxPinIdleInit(); /* 未发射时，尽早将PA2固定为高电平 */
     TIM3_Configuration(); /* USB中断可能访问TIM3，必须先初始化 */
@@ -188,16 +185,7 @@ int main(void)
    }
     log_init();
     delay_init();
-	Clock_Print();
-    int ret = LTR329_Init(LTR329_GAIN_96X, LTR329_INT_200MS, LTR329_RATE_500MS);
-    if(ret != LTR329_OK)
-    {
-        printf("LTR329_Init error %d\r\n", ret);
-    }
-    else 
-    {
-        printf("LTR329_Init ok\r\n");
-    }
+    Clock_Print();
 
     delay_ms(20);
     printf("\r\n");
@@ -210,10 +198,12 @@ int main(void)
 
     gbe_protocol_init();
 
-    ADC_Initial();
+    Light_Init();
 
     while (1)
     {
+    //    uint8_t cdc_rx_data[64];
+    //    uint16_t cdc_rx_length, i;
     //    do
     //    {
     //        cdc_rx_length = USB_CDC_Read(cdc_rx_data, sizeof(cdc_rx_data));
@@ -226,10 +216,15 @@ int main(void)
         
     //     gbe_protocol_poll();
     //     IR_Poll();
-      uint16_t adc_value = ADC_GetData(ADC_CH_5_PA4);
-        printf("ADC Value: %d\r\n", adc_value);
-        delay_ms(1000);
-
+        LightStatus_t status = Light_GetData(&adc_value);
+        if (status == LIGHT_OK)
+        {
+            log_debug("ADC Value: %u\r\n", (unsigned)adc_value);
+        }
+        else if (status == LIGHT_ERROR)
+        {
+            log_error("PA4 ADC timeout\r\n");
+        }
     }
 }
 
