@@ -174,7 +174,8 @@ void TIM3_Configuration(void)
 }
 int main(void)
 {
-    uint16_t adc_value;
+    uint8_t cdc_rx_data[64];
+    uint16_t cdc_rx_length, i;
     system_clock = SYSCLK_VALUE_48MHz;
     IR_TxPinIdleInit(); /* 未发射时，尽早将PA2固定为高电平 */
     TIM3_Configuration(); /* USB中断可能访问TIM3，必须先初始化 */
@@ -202,29 +203,20 @@ int main(void)
 
     while (1)
     {
-    //    uint8_t cdc_rx_data[64];
-    //    uint16_t cdc_rx_length, i;
-    //    do
-    //    {
-    //        cdc_rx_length = USB_CDC_Read(cdc_rx_data, sizeof(cdc_rx_data));
 
-    //        for (i = 0; i < cdc_rx_length; i++)
-    //        {
-    //            gb_protocol_process_byte(cdc_rx_data[i]);
-    //        }
-    //    } while (cdc_rx_length != 0U);
+       do
+       {
+           cdc_rx_length = USB_CDC_Read(cdc_rx_data, sizeof(cdc_rx_data));
+
+           for (i = 0; i < cdc_rx_length; i++)
+           {
+               gb_protocol_process_byte(cdc_rx_data[i]);
+           }
+       } while (cdc_rx_length != 0U);
         
-    //     gbe_protocol_poll();
-    //     IR_Poll();
-        LightStatus_t status = Light_GetData(&adc_value);
-        if (status == LIGHT_OK)
-        {
-            log_debug("ADC Value: %u\r\n", (unsigned)adc_value);
-        }
-        else if (status == LIGHT_ERROR)
-        {
-            log_error("PA4 ADC timeout\r\n");
-        }
+        gbe_protocol_poll();
+        IR_Poll();
+        Light_Update();
     }
 }
 

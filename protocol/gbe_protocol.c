@@ -6,6 +6,7 @@
 #include "bsp_ir.h"
 #include "usb_cdc.h"
 #include <string.h>
+#include "bsp_light.h"
 
 typedef struct
 {
@@ -441,113 +442,152 @@ void gbe_protocol_init(void)
     IR_RegisterReceiveCallback(gbe_protocol_ir_receive);
 }
 
-// 每500ms上传测光数据
-void gbe_protocol_upload_ambient_light(void)
+static void gbe_protocol_upload_ambient_light(void)
 {
-    uint32_t illuminance;
-    uint16_t current_time = 0;
-    static uint16_t last_time = 0;
-    static uint16_t last_reinit_time = 0;
-    static uint8_t i2c_error_count = 0;
-    static uint8_t no_new_data_count = 0;
-    static uint8_t need_reinit = 0;
-    float lux = 0;
-    uint8_t ret;
-    int8_t reinit_ret;
-    uint8_t payload[5];
+    float lux = 0.0f;
+    uint32_t illuminance = 0;
+    uint8_t payload[5] = {0};
+    LightStatus_t ret;
 
-    // 可以通过TIM7_GetMs()获取当前时间，然后与上次上传时间进行比较，如果超过500ms则上传数据
-    current_time = TIM7_GetMs();
-    if ((uint16_t)(current_time - last_time) < GBE_ALS_UPLOAD_INTERVAL_MS)
+    // 获取最新照度
+    ret = Light_TakeResult(&lux);
+
+    // 暂无新数据
+    if (ret == LIGHT_NO_NEW_DATA)
     {
         return;
     }
-    last_time = current_time;
 
-    ret = LTR329_CalculateLux(LTR329_GAIN_96X, LTR329_INT_200MS, 0.4457, &lux);
-    if (ret == LTR329_ERR_I2C)
-    {
-        need_reinit = 1U;
-        no_new_data_count = 0U;
-        if (i2c_error_count < 3U)
-        {
-            i2c_error_count++;
-        }
-    }
-    else if (ret == LTR329_ERR_NO_NEW_DATA)
-    {
-        if (no_new_data_count < 3U)
-        {
-            no_new_data_count++;
-        }
-
-        /* 覆盖未采样到I2C错误的快速掉电重插。 */
-        if (no_new_data_count >= 3U)
-        {
-            need_reinit = 1U;
-        }
-    }
-    else if (ret == LTR329_OK)
-    {
-        i2c_error_count = 0U;
-        no_new_data_count = 0U;
-        need_reinit = 0U;
-    }
-    else
-    {
-        i2c_error_count = 0U;
-        no_new_data_count = 0U;
-    }
-
-    /*
-     * 连续I2C错误时限频恢复；若总线重新应答但芯片仍在待机态，
-     * 不再把NO_NEW_DATA误判为已经恢复。
-     */
-    if ((need_reinit != 0U) &&
-        ((i2c_error_count >= 3U) || (ret != LTR329_ERR_I2C)) &&
-        ((uint16_t)(current_time - last_reinit_time) >= 2000U))
-    {
-        last_reinit_time = current_time;
-        reinit_ret = LTR329_Init(LTR329_GAIN_96X,
-                                 LTR329_INT_200MS,
-                                 LTR329_RATE_500MS);
-        printf("LTR329 reinit: %d\r\n", reinit_ret);
-        if (reinit_ret == LTR329_OK)
-        {
-            i2c_error_count = 0U;
-            no_new_data_count = 0U;
-            need_reinit = 0U;
-        }
-    }
-
-    if (ret == LTR329_ERR_NO_NEW_DATA)
-    {
-        // 没有更新数据
-        return;
-    }
-    if (ret != LTR329_OK || lux < 0 || lux > GBE_ALS_MAX_LUX)
-    {
-        printf("LTR329_CalculateLux error: %d\n", ret);
-        // Status = Sensor Error，照度必须为0
-        payload[0] = 1U;
-        illuminance = 0U;
-    }
-    else
+    if (ret == LIGHT_OK)
     {
         payload[0] = 0;
-        // 单位转换为0.1 lx，并四舍五入
+
+        // 转换为0.1 lx，四舍五入
         illuminance = (uint32_t)(lux * 10.0f + 0.5f);
     }
-    // printf("illuminance: %d\n", illuminance);
-    // uint32小端拼接，不能直接使用结构体
+    else
+    {
+        // 采样失败或超量程
+        payload[0] = 1;
+        illuminance = 0;
+    }
+
+    // uint32_t 小端拼接
     payload[1] = (uint8_t)(illuminance & 0xFFU);
     payload[2] = (uint8_t)((illuminance >> 8) & 0xFFU);
     payload[3] = (uint8_t)((illuminance >> 16) & 0xFFU);
     payload[4] = (uint8_t)((illuminance >> 24) & 0xFFU);
 
-    // 拿到lux,开始组帧，发送notify帧
     gb_protocol_send_notification(CMD_AMBIENT_LIGHT_NOTIFY, payload, 5);
 }
+
+// // 每500ms上传测光数据
+// void gbe_protocol_upload_ambient_light(void)
+// {
+//     uint32_t illuminance;
+//     uint16_t current_time = 0;
+//     static uint16_t last_time = 0;
+//     static uint16_t last_reinit_time = 0;
+//     static uint8_t i2c_error_count = 0;
+//     static uint8_t no_new_data_count = 0;
+//     static uint8_t need_reinit = 0;
+//     float lux = 0;
+//     uint8_t ret;
+//     int8_t reinit_ret;
+//     uint8_t payload[5];
+
+//     // 可以通过TIM7_GetMs()获取当前时间，然后与上次上传时间进行比较，如果超过500ms则上传数据
+//     current_time = TIM7_GetMs();
+//     if ((uint16_t)(current_time - last_time) < GBE_ALS_UPLOAD_INTERVAL_MS)
+//     {
+//         return;
+//     }
+//     last_time = current_time;
+
+//     ret = LTR329_CalculateLux(LTR329_GAIN_96X, LTR329_INT_200MS, 0.4457, &lux);
+//     if (ret == LTR329_ERR_I2C)
+//     {
+//         need_reinit = 1U;
+//         no_new_data_count = 0U;
+//         if (i2c_error_count < 3U)
+//         {
+//             i2c_error_count++;
+//         }
+//     }
+//     else if (ret == LTR329_ERR_NO_NEW_DATA)
+//     {
+//         if (no_new_data_count < 3U)
+//         {
+//             no_new_data_count++;
+//         }
+
+//         /* 覆盖未采样到I2C错误的快速掉电重插。 */
+//         if (no_new_data_count >= 3U)
+//         {
+//             need_reinit = 1U;
+//         }
+//     }
+//     else if (ret == LTR329_OK)
+//     {
+//         i2c_error_count = 0U;
+//         no_new_data_count = 0U;
+//         need_reinit = 0U;
+//     }
+//     else
+//     {
+//         i2c_error_count = 0U;
+//         no_new_data_count = 0U;
+//     }
+
+//     /*
+//      * 连续I2C错误时限频恢复；若总线重新应答但芯片仍在待机态，
+//      * 不再把NO_NEW_DATA误判为已经恢复。
+//      */
+//     if ((need_reinit != 0U) &&
+//         ((i2c_error_count >= 3U) || (ret != LTR329_ERR_I2C)) &&
+//         ((uint16_t)(current_time - last_reinit_time) >= 2000U))
+//     {
+//         last_reinit_time = current_time;
+//         reinit_ret = LTR329_Init(LTR329_GAIN_96X,
+//                                  LTR329_INT_200MS,
+//                                  LTR329_RATE_500MS);
+//         printf("LTR329 reinit: %d\r\n", reinit_ret);
+//         if (reinit_ret == LTR329_OK)
+//         {
+//             i2c_error_count = 0U;
+//             no_new_data_count = 0U;
+//             need_reinit = 0U;
+//         }
+//     }
+
+//     if (ret == LTR329_ERR_NO_NEW_DATA)
+//     {
+//         // 没有更新数据
+//         return;
+//     }
+//     if (ret != LTR329_OK || lux < 0 || lux > GBE_ALS_MAX_LUX)
+//     {
+//         printf("LTR329_CalculateLux error: %d\n", ret);
+//         // Status = Sensor Error，照度必须为0
+//         payload[0] = 1U;
+//         illuminance = 0U;
+//     }
+//     else
+//     {
+//         payload[0] = 0;
+//         // 单位转换为0.1 lx，并四舍五入
+//         illuminance = (uint32_t)(lux * 10.0f + 0.5f);
+//     }
+//     // printf("illuminance: %d\n", illuminance);
+//     // uint32小端拼接，不能直接使用结构体
+//     payload[1] = (uint8_t)(illuminance & 0xFFU);
+//     payload[2] = (uint8_t)((illuminance >> 8) & 0xFFU);
+//     payload[3] = (uint8_t)((illuminance >> 16) & 0xFFU);
+//     payload[4] = (uint8_t)((illuminance >> 24) & 0xFFU);
+
+//     // 拿到lux,开始组帧，发送notify帧
+//     gb_protocol_send_notification(CMD_AMBIENT_LIGHT_NOTIFY, payload, 5);
+// }
 
 // extern volatile uint8_t g_pir_changed_flags;
 static void gbe_protocol_upload_motion(void)
