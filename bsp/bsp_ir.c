@@ -76,7 +76,8 @@ static bool g_nec_repeat_frame = false; // NEC重复帧标志
 
 // 用于判断最短帧
 #define IR_MIN_PAIRS 12
-#define IR_MAX_EDGES 1281   // 这是支持一帧最多多少个bit；；AEHA最长可达1280
+/* 除数据位外，捕获中断还会写入引导码、停止码和下一帧的引导码。 */
+#define IR_MAX_EDGES (AEHA_MAX_BITS + 3U)
 // 乒乓缓冲区：创建两个缓冲区A和B
 static IR_data_t ir_buffer_A[IR_MAX_EDGES];
 static IR_data_t ir_buffer_B[IR_MAX_EDGES];
@@ -618,7 +619,6 @@ static void IR_FinishEvent(void)
     ir_last_frame.protocol = IR_PROTOCOL_UNKNOWN;
 }
 
-// AEHA 最多支持1280bit
 static IR_DecodeErr_t IR_DecodeFrame(const IR_RxFrame_t *frame)
 {
     uint16_t nbits = 0;
@@ -709,8 +709,8 @@ static IR_DecodeErr_t IR_DecodeFrame(const IR_RxFrame_t *frame)
                 }
             }
             nbits = end - 1;
-            if (nbits < 48)
-                return IR_DECODE_ERR_AEHA_LEN; /* AEHA 最短 48 位 */
+            if (nbits < 48 || nbits > AEHA_MAX_BITS)
+                return IR_DECODE_ERR_AEHA_LEN;
             for (uint16_t i = 0; i < nbits; i++)
             {
                 /* space 1275=1 / 425=0, 阈值 850 */

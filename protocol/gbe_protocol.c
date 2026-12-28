@@ -170,12 +170,8 @@ static void gbe_protocol_pc_request_ir_tansimit(const Frame_t *frame)
         }
         customer_code = (uint16_t)frame->payload[1] | ((uint16_t)frame->payload[2] << 8U);
         data_bit_count = (uint16_t)frame->payload[3] | ((uint16_t)frame->payload[4] << 8U);
-        /*
-         * 当前接收代码支持的AEHA总长度为48~1280bit。
-         * 减去Customer Code 16bit和Parity 4bit，
-         * Data Bit Count范围为28~1260bit。
-         */
-        if ((data_bit_count < 28U) || (data_bit_count > 1260U))
+        /* AEHA 总位数减去 Customer Code 16 bit 和 Parity 4 bit。 */
+        if ((data_bit_count < 28U) || (data_bit_count > AEHA_MAX_BITS - 20U))
         {
             gb_protocol_send_error(frame, ERR_INVALID_PARAM, 2U);
             return;
@@ -346,7 +342,7 @@ static void gbe_protocol_ir_receive(const IR_ReceiveEvent_t *event)
         /* code */
 
         if ((event->bit_count < 48U) ||
-            (event->bit_count > 1280U))
+            (event->bit_count > AEHA_MAX_BITS))
         {
             return;
         }

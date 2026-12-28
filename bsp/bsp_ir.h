@@ -30,7 +30,7 @@ typedef enum
     IR_DECODE_ERR_TOO_SHORT,     /* 段对数太少(不够一帧) */
     IR_DECODE_ERR_UNKNOWN_PROTO, /* 引导码识别不出协议 */
     IR_DECODE_ERR_NEC_LEN,       /* NEC 数据不足 33 对 */
-    IR_DECODE_ERR_AEHA_LEN,      /* AEHA 位数 < 48 */
+    IR_DECODE_ERR_AEHA_LEN,      /* AEHA 帧长度超出范围 */
     IR_DECODE_ERR_SONY_LEN,      /* Sony 位数不是 12/15/20 */
 } IR_DecodeErr_t;
 
@@ -43,6 +43,9 @@ typedef enum
 #define NEC_BIT0_SPACE      560
 #define NEC_STOP_MARK       560
 #define NEC_REPEAT_SPACE    2250
+
+// 后续修改红外最长bits只需修改这个宏 800
+#define AEHA_MAX_BITS       800U
 
 /* AEHA协议时序 (us) */
 #define AEHA_START_MARK     3400
